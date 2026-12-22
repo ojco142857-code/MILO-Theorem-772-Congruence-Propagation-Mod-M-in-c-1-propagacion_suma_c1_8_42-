@@ -1,0 +1,182 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,url}
+
+\setlength{\hoffset}{0cm}
+\setlength{\voffset}{0cm}
+\setlength{\oddsidemargin}{-0.04cm}
+\setlength{\evensidemargin}{-0.04cm}
+\setlength{\textwidth}{16cm}
+\setlength{\topmargin}{-0.04cm}
+\setlength{\headheight}{0cm}
+\setlength{\headsep}{0cm}
+\setlength{\textheight}{24.7cm}
+\setlength{\footskip}{1cm}
+\setlength{\emergencystretch}{3em}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
+
+\newcounter{tablamio}
+\newcommand{\tablacaption}[1]{\refstepcounter{tablamio}\par\smallskip\noindent\parbox{\textwidth}{\centering\small\textbf{Tabla \thetablamio:} #1}\par\medskip}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Propagación de congruencias módulo $M$ en la rama $c=1$ simplemente central}\\[6pt]
+{\normalsize Teorema \#772 del Índice Maestro de MILO (\path{propagacion_suma_c1_8_42})}\\[8pt]
+{\normalsize Guillermo Antonio Rojas Avilés}\\
+{\small MILO, Honda, Tolima, Colombia \;|\; \url{https://cuadradosmagicos3x3.com/}}\\
+{\small 21 de diciembre de 2026 (hora local de Honda, Tolima)}
+\end{center}
+
+\begin{abstract}
+En el estudio del cuadrado mágico $3\times 3$ de nueve cuadrados perfectos estrictamente positivos ($+z^2>0$, $z\in\mathbb{Z}_{>0}$, ocho sumas mágicas iguales y primitividad), la rama $c=1$ simplemente central del Nivel $N_3$ de MILO se describe mediante cuatro coordenadas enteras $(C_0,D_0,D_r,E_r)$ ligadas por $W D_r=T D_0+K C_0$ y $W E_r=T D_0-K C_0$. Para comparar dos configuraciones de la rama sin perder información aritmética es necesario transportar congruencias módulo un entero $M$ de las coordenadas individuales a sus combinaciones. El Teorema~\#772 de MILO (\path{propagacion_suma_c1_8_42}, Sección~8.42) establece que si $M$ divide a las cuatro diferencias $C_0-C_0'$, $D_0-D_0'$, $D_r-D_r'$ y $E_r-E_r'$, entonces divide también a las diferencias de las sumas parciales $C_0+D_0$, $D_r+E_r$ y de la suma total. Este paquete presenta el resultado junto con cuatro motores estructurales verificados en Lean~4.36.0 + Mathlib y en SymPy~1.14.0: compatibilidad con combinaciones lineales enteras, acoplamiento exacto con las ecuaciones de la rama simplemente central (incluida la identidad $W^2(D_r^2-E_r^2)=4TKC_0D_0$), propagación multiplicativa y testigos con necesidad de las hipótesis.
+\end{abstract}
+
+\noindent\textbf{Palabras clave:} cuadrado mágico $3\times 3$ de cuadrados, Nivel $N_3$, rama $c=1$, congruencias, propagación módulo $M$, Lean~4, Mathlib.
+
+\section{Introducción y alcance del resultado}
+
+El problema del cuadrado mágico $3\times 3$ de nueve cuadrados perfectos distintos y estrictamente positivos pide nueve enteros positivos distintos $x_1,\dots,x_9$, con $\gcd(x_1,\dots,x_9)=1$, tales que la matriz formada por los cuadrados $x_i^2>0$ tenga la misma suma $S=3c^2$ en sus tres filas, tres columnas y dos diagonales. Las referencias clásicas y recientes incluyen las obstrucciones diofánticas de Bremner~\cite{bremner1999}, el análisis de curvas asociadas de Cain~\cite{cain2023}, los resultados de Rome--Yamagishi~\cite{romeyamagishi2023} y el enfoque de geometría aritmética de Auel--Singer~\cite{auelsinger2024}.
+
+En la arquitectura de MILO, los niveles $N_1$ ($\omega(E)=1$) y $N_2$ ($\omega(E)=2$) están cerrados. En el Nivel $N_3$ ($\omega(E)=3$) la rama $c=1$ se subdivide en configuraciones de signo; dentro de ella, la posición \emph{simplemente central} (Sección~8.38, \path{FORMAL_N3/AuditoriaSeccion8_38.lean}) se expresa mediante cuatro enteros $C_0,D_0,D_r,E_r$ y tres parámetros $W,T,K$ que cumplen
+\begin{equation}\label{eq:sc}
+W D_r = T D_0 + K C_0, \qquad W E_r = T D_0 - K C_0 .
+\end{equation}
+La Sección~8.38 dedujo de \eqref{eq:sc} la identidad $W^2(D_r^2-E_r^2)=4TKC_0D_0$ y una obstrucción constructiva: si $M$ es coprimo con $2$, $C_0$, $D_0$ y $TK$, entonces $M\nmid D_r^2-E_r^2$. Para aplicar ese tipo de obstrucciones a pares de configuraciones (una original y otra reducida, trasladada o transportada) se necesita un principio de propagación: saber qué combinaciones heredan una congruencia módulo $M$ cuando la heredan las coordenadas.
+
+\medskip
+\noindent\textbf{Enunciado formal del Teorema \#772 (\path{propagacion_suma_c1_8_42}).}
+Sean $M$, $C_0$, $C_0'$, $D_0$, $D_0'$, $D_r$, $D_r'$, $E_r$, $E_r'\in\mathbb{Z}$ tales que
+\[
+M\mid C_0-C_0',\qquad M\mid D_0-D_0',\qquad M\mid D_r-D_r',\qquad M\mid E_r-E_r'.
+\]
+Entonces
+\begin{align*}
+&M\mid (C_0+D_0)-(C_0'+D_0'),\qquad M\mid (D_r+E_r)-(D_r'+E_r'),\\
+&M\mid \big((C_0+D_0)+(D_r+E_r)\big)-\big((C_0'+D_0')+(D_r'+E_r')\big).
+\end{align*}
+
+\medskip
+\noindent\textbf{Delimitación honesta del alcance.}
+El Teorema~\#772 es una herramienta de transporte aritmético, válida para enteros arbitrarios y aplicada en la rama $c=1$ simplemente central. Cierra incondicionalmente la propagación de congruencias módulo $M$ a sumas parciales y totales, y (con los motores de este paquete) a combinaciones lineales, a productos y a las cantidades $W(D_r\pm E_r)$. Por sí solo no excluye ninguna configuración de $c=1$, no cierra las configuraciones abiertas de esa rama, ni el Nivel $N_3$ en su totalidad, ni el problema general $9/9$ con $\omega(E)\ge 4$.
+
+\section{Origen del resultado: congruencias como subgrupo aditivo}
+
+La relación $a\equiv b\pmod M$, definida por $M\mid a-b$, es la relación de equivalencia asociada al subgrupo $M\mathbb{Z}\subset\mathbb{Z}$. El Teorema~\#772 es la expresión concreta, en las variables de la rama $c=1$, de que $M\mathbb{Z}$ es cerrado bajo la suma: si $a-b=Mu$ y $c-d=Mv$, entonces
+\[
+(a+c)-(b+d)=(a-b)+(c-d)=M(u+v).
+\]
+Este es el lema base \path{suma_diferencias_mod_M_8_42}. El Teorema~\#772 lo aplica tres veces: a los pares $(C_0,D_0)$, a los pares $(D_r,E_r)$ y, encadenando los dos resultados, a la suma total. La Tabla~1 resume las tres conclusiones con sus testigos explícitos.
+
+\begin{center}
+\small
+\begin{tabular}{|l|l|l|}
+\hline
+Conclusión & Diferencia & Cociente explícito \\
+\hline
+Suma de la proyección base & $(C_0+D_0)-(C_0'+D_0')$ & $u_C+u_D$ \\
+Suma de la proyección reducida & $(D_r+E_r)-(D_r'+E_r')$ & $u_{D_r}+u_{E_r}$ \\
+Suma total & $\big((C_0+D_0)+(D_r+E_r)\big)-\big(\cdots\big)'$ & $u_C+u_D+u_{D_r}+u_{E_r}$ \\
+\hline
+\end{tabular}
+\tablacaption{Las tres conclusiones del Teorema \#772, con $C_0-C_0'=Mu_C$, $D_0-D_0'=Mu_D$, $D_r-D_r'=Mu_{D_r}$ y $E_r-E_r'=Mu_{E_r}$.}
+\end{center}
+
+Lo que hace útil al resultado dentro de MILO no es su dificultad sino su papel: permite trasladar sin pérdida una información local (módulo $M$) desde las coordenadas, donde suele obtenerse a partir de factorizaciones gaussianas, a las combinaciones que aparecen en las normas de la rama simplemente central.
+
+\section{Motores estructurales}
+
+\subsection{Motor 1: combinaciones lineales enteras}
+
+\noindent\textbf{Proposición 1 (\path{combinacion_lineal_mod_M_772}).}
+Si $M\mid a-b$ y $M\mid c-d$, entonces para todo $x,y\in\mathbb{Z}$
+\[
+M\mid (xa+yc)-(xb+yd),\qquad M\mid (a-c)-(b-d),\qquad M\mid xa-xb .
+\]
+En efecto, con $a-b=Mu$ y $c-d=Mv$ se obtiene $(xa+yc)-(xb+yd)=M(xu+yv)$. Así, el Teorema~\#772 es el caso $x=y=1$; el caso $x=1$, $y=-1$ da la propagación de diferencias, que es la que usa la Sección~8.38 para $D_r-E_r$.
+
+\subsection{Motor 2: acoplamiento con la rama simplemente central}
+
+\noindent\textbf{Teorema 2 (\path{acoplamiento_simplemente_central_772}).}
+Sean dos configuraciones $(C_0,D_0,D_r,E_r)$ y $(C_0',D_0',D_r',E_r')$ que satisfacen \eqref{eq:sc} con los mismos $W,T,K$. Entonces
+\begin{align*}
+&W(D_r+E_r)=2TD_0,\qquad W(D_r-E_r)=2KC_0,\qquad W^2(D_r^2-E_r^2)=4TKC_0D_0,\\
+&M\mid D_0-D_0'\;\Longrightarrow\; M\mid W(D_r+E_r)-W(D_r'+E_r'),\\
+&M\mid C_0-C_0'\;\Longrightarrow\; M\mid W(D_r-E_r)-W(D_r'-E_r').
+\end{align*}
+Las dos primeras identidades se obtienen sumando y restando las ecuaciones \eqref{eq:sc}; la tercera es su producto, pues $(WD_r)^2-(WE_r)^2=(TD_0+KC_0)^2-(TD_0-KC_0)^2=4TKC_0D_0$. Para la propagación basta observar que $W(D_r+E_r)-W(D_r'+E_r')=2T(D_0-D_0')$ y $W(D_r-E_r)-W(D_r'-E_r')=2K(C_0-C_0')$.
+
+Este motor muestra que, en la rama simplemente central, la hipótesis del Teorema~\#772 sobre $D_r$ y $E_r$ no es independiente: una congruencia en $D_0$ (respectivamente en $C_0$) ya fuerza la congruencia correspondiente de $W(D_r+E_r)$ (respectivamente de $W(D_r-E_r)$). Si además $\gcd(W,M)=1$, el factor $W$ se cancela módulo $M$.
+
+\subsection{Motor 3: propagación multiplicativa}
+
+\noindent\textbf{Proposición 3 (\path{propagacion_multiplicativa_772}).}
+Si $M\mid a-b$ y $M\mid c-d$, entonces $M\mid ac-bd$ y $M\mid a^2-b^2$.
+La prueba usa $ac-bd=a(c-d)+d(a-b)$ y $a^2-b^2=(a+b)(a-b)$. Combinado con el Motor~2, este resultado da $M\mid W^2(D_r^2-E_r^2)-W^2(D_r'^2-E_r'^2)$ cuando $M\mid C_0-C_0'$ y $M\mid D_0-D_0'$, que es la forma en que la Sección~8.38 transporta su obstrucción entre configuraciones.
+
+\subsection{Motor 4: testigos y necesidad de las hipótesis}
+
+El testigo con $M=17$ de la Tabla~2 cumple las cuatro hipótesis y las tres conclusiones. Además:
+\begin{itemize}
+\item Si se omite $M\mid C_0-C_0'$, la conclusión falla: con $M=5$, $(C_0,C_0')=(1,0)$ y las demás diferencias nulas, $5\nmid (1+0)-(0+0)$.
+\item El recíproco es falso: con $M=5$, $C_0-C_0'=1$ y $D_0-D_0'=4$, se tiene $5\mid 5$ pero $5\nmid 1$ y $5\nmid 4$. La propagación va de las coordenadas a las sumas, no al revés.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+$(C_0,C_0')$ & $(D_0,D_0')$ & $(D_r,D_r')$ & $(E_r,E_r')$ & $\Delta(C_0+D_0)$ & $\Delta(D_r+E_r)$ & $\Delta$ total \\
+\hline
+$(35,1)$ & $(52,1)$ & $(20,3)$ & $(40,6)$ & $85=17\cdot 5$ & $51=17\cdot 3$ & $136=17\cdot 8$ \\
+\hline
+\end{tabular}
+\tablacaption{Testigo explícito del Teorema \#772 con $M=17$; las cuatro diferencias de coordenadas son $34$, $51$, $17$ y $34$.}
+\end{center}
+
+\section{Verificación formal en Lean 4.36.0 + Mathlib}
+
+La verificación se ejecutó en serie (\path{LEAN_NUM_THREADS=1}, \path{-j 1}) con \path{leanprover/lean4:v4.36.0} y Mathlib \path{v4.36.0} sobre dos módulos:
+\begin{itemize}
+\item \path{Teorema772PropagacionSumaC1.lean} (extracto puro, \path{EXIT_CODE_1 = 0}),
+\item \path{Teorema772PropagacionSumaC1Verificado.lean} (objetivo Lake, \path{EXIT_CODE_2 = 0}),
+\end{itemize}
+con cero errores, cero advertencias, cero \path{sorry}, cero \path{sorryAx} y sin \path{native_decide}. La Tabla~3 recoge las declaraciones y los axiomas reportados por \path{#print axioms}.
+
+\begin{center}
+\small
+\begin{tabular}{|p{5.6cm}|p{6.2cm}|p{2.9cm}|}
+\hline
+Declaración Lean 4 & Contenido matemático & Axiomas \\
+\hline
+\path{suma_diferencias_mod_M_8_42} & Lema base: cierre de $M\mathbb{Z}$ bajo la suma & ver registro \\
+\hline
+\path{propagacion_suma_c1_8_42} & Teorema \#772 oficial & ver registro \\
+\hline
+\path{combinacion_lineal_mod_M_772} & Motor 1: combinaciones lineales enteras & ver registro \\
+\hline
+\path{acoplamiento_simplemente_central_772} & Motor 2: identidades y propagación en $c=1$ simplemente central & ver registro \\
+\hline
+\path{propagacion_multiplicativa_772} & Motor 3: productos y cuadrados & ver registro \\
+\hline
+\path{testigos_y_necesidad_772} & Motor 4: testigo $M=17$ y contraejemplos & ver registro \\
+\hline
+\path{teorema_772_maestro} & Teorema Maestro del paquete & ver registro \\
+\hline
+\end{tabular}
+\tablacaption{Correspondencia formal del paquete del Teorema \#772; la lista exacta de axiomas de cada declaración figura en \path{VERIFICACION_FINAL_LEAN.txt} y es exclusivamente estándar.}
+\end{center}
+
+En paralelo, el guion \path{PRUEBAS/verificar_teorema_772_sympy.py} (SymPy~1.14.0) comprobó simbólicamente las tres conclusiones del teorema, las identidades de los Motores~1--3, el testigo $M=17$, los contraejemplos y un control acotado de $5\,715$ configuraciones de la rama simplemente central sin fallos.
+
+\begin{thebibliography}{9}
+\bibitem{bremner1999} A.~Bremner, \emph{On squares of squares}, Acta Arithmetica \textbf{88} (1999), 289--297.
+\bibitem{cain2023} A.~J.~Cain, \emph{The magic square of squares problem}, notas de investigación, 2023.
+\bibitem{romeyamagishi2023} N.~Rome y S.~Yamagishi, \emph{On the existence of magic squares of squares}, preprint, 2023.
+\bibitem{auelsinger2024} A.~Auel y E.~Singer, \emph{Arithmetic geometry of $3\times 3$ magic squares of squares}, manuscrito, 2024.
+\bibitem{milo842} G.~A.~Rojas Avilés (MILO), \emph{Auditoría formal de la Sección 8.42}, \path{FORMAL_N3/AuditoriaSeccion8_42.lean} (líneas 56--65 y 451--461), y \emph{Sección 8.38}, \path{FORMAL_N3/AuditoriaSeccion8_38.lean}.
+\bibitem{dem772} G.~A.~Rojas Avilés (MILO), \emph{Demostración completa del Teorema \#772}, documento adjunto \path{Demostracion_Completa_Teorema_772.pdf}.
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,233 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,url}
+
+\setlength{\hoffset}{0cm}
+\setlength{\voffset}{0cm}
+\setlength{\oddsidemargin}{-0.04cm}
+\setlength{\evensidemargin}{-0.04cm}
+\setlength{\textwidth}{16cm}
+\setlength{\topmargin}{-0.04cm}
+\setlength{\headheight}{0cm}
+\setlength{\headsep}{0cm}
+\setlength{\textheight}{24.7cm}
+\setlength{\footskip}{1cm}
+\setlength{\emergencystretch}{3em}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
+
+\newcounter{tablamio}
+\newcommand{\tablacaption}[1]{\refstepcounter{tablamio}\par\smallskip\noindent\parbox{\textwidth}{\centering\small\textbf{Tabla \thetablamio:} #1}\par\medskip}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Demostración completa del Teorema \#772 de MILO}\\[6pt]
+{\normalsize Propagación de congruencias módulo $M$ en la rama $c=1$ simplemente central (\path{propagacion_suma_c1_8_42})}\\[8pt]
+{\normalsize Guillermo Antonio Rojas Avilés}\\
+{\small MILO, Honda, Tolima, Colombia \;|\; \url{https://cuadradosmagicos3x3.com/}}\\
+{\small 21 de diciembre de 2026 (hora local de Honda, Tolima)}
+\end{center}
+
+\section{Introducción y alcance del resultado}
+
+Este documento presenta paso a paso la demostración del \textbf{Teorema \#772 del Índice Maestro de MILO} (\path{propagacion_suma_c1_8_42}, Sección~8.42, \path{FORMAL_N3/AuditoriaSeccion8_42.lean}, líneas 56--65 y 451--461), con sus cuatro motores estructurales y el Teorema Maestro verificados en Lean~4.36.0 + Mathlib y en SymPy~1.14.0.
+
+El marco es el problema del cuadrado mágico $3\times 3$ de nueve cuadrados perfectos estrictamente positivos ($+z^2>0$, $z\in\mathbb{Z}_{>0}$, ocho sumas mágicas iguales, entradas distintas y primitividad). En MILO los niveles $N_1$ y $N_2$ están cerrados; el Nivel $N_3$ ($\omega(E)=3$) se trabaja por ramas según el número $c$ de posiciones centrales. En la rama $c=1$, la posición \emph{simplemente central} de la Sección~8.38 se describe con enteros $C_0,D_0,D_r,E_r$ y parámetros $W,T,K$ ligados por
+\begin{equation}\label{eq:dsc}
+W D_r = T D_0 + K C_0, \qquad W E_r = T D_0 - K C_0 .
+\end{equation}
+
+\medskip
+\noindent\textbf{Enunciado completo del Teorema \#772.}
+Para cualesquiera enteros $M$, $C_0$, $C_0'$, $D_0$, $D_0'$, $D_r$, $D_r'$, $E_r$, $E_r'\in\mathbb{Z}$, si $M$ divide a $C_0-C_0'$, $D_0-D_0'$, $D_r-D_r'$ y $E_r-E_r'$, entonces $M$ divide a
+\begin{align*}
+&(C_0+D_0)-(C_0'+D_0'),\qquad (D_r+E_r)-(D_r'+E_r'),\\
+&\big((C_0+D_0)+(D_r+E_r)\big)-\big((C_0'+D_0')+(D_r'+E_r')\big).
+\end{align*}
+
+\medskip
+\noindent\textbf{Motores estructurales del paquete:}
+\begin{enumerate}
+\item \textbf{Motor 1} (\path{combinacion_lineal_mod_M_772}): compatibilidad de la congruencia con combinaciones lineales enteras, diferencias y múltiplos.
+\item \textbf{Motor 2} (\path{acoplamiento_simplemente_central_772}): identidades $W(D_r\pm E_r)$ y $W^2(D_r^2-E_r^2)=4TKC_0D_0$, y propagación de $D_0$ y $C_0$ a $W(D_r+E_r)$ y $W(D_r-E_r)$.
+\item \textbf{Motor 3} (\path{propagacion_multiplicativa_772}): propagación a productos y cuadrados.
+\item \textbf{Motor 4} (\path{testigos_y_necesidad_772}): testigo con $M=17$, necesidad de las hipótesis y falsedad del recíproco.
+\end{enumerate}
+
+\medskip
+\noindent\textbf{Delimitación honesta del alcance.}
+El Teorema~\#772 transporta congruencias módulo $M$ desde las coordenadas de una configuración a sus sumas; es válido para enteros arbitrarios y se usa en la rama $c=1$ simplemente central. No excluye por sí mismo ninguna configuración, no cierra las configuraciones abiertas de $c=1$, ni el Nivel $N_3$, ni el problema general $9/9$ con $\omega(E)\ge 4$.
+
+\section{Paso 1: el lema base \texttt{suma\_diferencias\_mod\_M\_8\_42}}
+
+\noindent\textbf{Lema.} Si $M\mid a-b$ y $M\mid c-d$, entonces $M\mid (a+c)-(b+d)$.
+
+\noindent\textit{Demostración.}
+\begin{enumerate}
+\item Por definición de divisibilidad en $\mathbb{Z}$ existen $u,v\in\mathbb{Z}$ con $a-b=Mu$ y $c-d=Mv$.
+\item Reordenando la suma,
+\[
+(a+c)-(b+d)=(a-b)+(c-d)=Mu+Mv=M(u+v).
+\]
+\item Por tanto $u+v$ es un cociente explícito y $M\mid (a+c)-(b+d)$. \hfill$\square$
+\end{enumerate}
+En Lean la prueba descompone las dos hipótesis de divisibilidad, propone el testigo $u+v$ y cierra la igualdad lineal con \path{linarith}.
+
+\section{Paso 2: demostración del Teorema \#772}
+
+Sean $M,C_0,\dots,E_r'$ con las cuatro hipótesis $M\mid C_0-C_0'$, $M\mid D_0-D_0'$, $M\mid D_r-D_r'$ y $M\mid E_r-E_r'$.
+\begin{enumerate}
+\item \emph{Suma de la proyección base.} Aplicando el lema con $(a,b,c,d)=(C_0,C_0',D_0,D_0')$ se obtiene
+\[
+h_1:\quad M\mid (C_0+D_0)-(C_0'+D_0').
+\]
+\item \emph{Suma de la proyección reducida.} Aplicando el lema con $(a,b,c,d)=(D_r,D_r',E_r,E_r')$ se obtiene
+\[
+h_2:\quad M\mid (D_r+E_r)-(D_r'+E_r').
+\]
+\item \emph{Suma total.} Aplicando el lema por tercera vez, ahora con $a=C_0+D_0$, $b=C_0'+D_0'$, $c=D_r+E_r$, $d=D_r'+E_r'$ y las hipótesis $h_1,h_2$, se obtiene
+\[
+M\mid \big((C_0+D_0)+(D_r+E_r)\big)-\big((C_0'+D_0')+(D_r'+E_r')\big).
+\]
+\end{enumerate}
+Las tres afirmaciones forman la conclusión del teorema. Si se escriben las hipótesis como $C_0-C_0'=Mu_C$, $D_0-D_0'=Mu_D$, $D_r-D_r'=Mu_{D_r}$ y $E_r-E_r'=Mu_{E_r}$, los cocientes explícitos son $u_C+u_D$, $u_{D_r}+u_{E_r}$ y $u_C+u_D+u_{D_r}+u_{E_r}$. \hfill$\square$
+
+\section{Paso 3: Motor 1, combinaciones lineales enteras}
+
+\noindent\textbf{Proposición.} Si $M\mid a-b$ y $M\mid c-d$, entonces, para todo $x,y\in\mathbb{Z}$,
+\[
+M\mid (xa+yc)-(xb+yd),\qquad M\mid (a-c)-(b-d),\qquad M\mid xa-xb .
+\]
+\noindent\textit{Demostración.} Con $a-b=Mu$ y $c-d=Mv$:
+\begin{align*}
+(xa+yc)-(xb+yd)&=x(a-b)+y(c-d)=M(xu+yv),\\
+(a-c)-(b-d)&=(a-b)-(c-d)=M(u-v),\\
+xa-xb&=x(a-b)=M(xu).
+\end{align*}
+En Lean cada igualdad se cierra con \path{linear_combination} usando los coeficientes $x,y$ (o $1,-1$, o $x$) sobre las hipótesis. \hfill$\square$
+
+\medskip
+\noindent El Teorema~\#772 corresponde a $x=y=1$. La segunda afirmación es la propagación de diferencias que la Sección~8.38 aplica a $D_r-E_r$, y la tercera permite multiplicar la congruencia por cualquier parámetro de la rama (por ejemplo $W$, $T$ o $K$).
+
+\section{Paso 4: Motor 2, acoplamiento con la rama simplemente central}
+
+Supongamos que dos configuraciones satisfacen \eqref{eq:dsc} con los mismos $W,T,K$:
+\[
+WD_r=TD_0+KC_0,\quad WE_r=TD_0-KC_0,\quad WD_r'=TD_0'+KC_0',\quad WE_r'=TD_0'-KC_0'.
+\]
+\begin{enumerate}
+\item \emph{Suma y diferencia.} Sumando y restando las dos primeras ecuaciones,
+\[
+W(D_r+E_r)=2TD_0,\qquad W(D_r-E_r)=2KC_0 .
+\]
+\item \emph{Producto.} Multiplicando las dos identidades anteriores,
+\[
+W^2(D_r^2-E_r^2)=W(D_r+E_r)\cdot W(D_r-E_r)=(2TD_0)(2KC_0)=4TKC_0D_0 .
+\]
+En Lean esta igualdad se obtiene con la combinación lineal $(WD_r+TD_0+KC_0)\,h_{D_r}-(WE_r+TD_0-KC_0)\,h_{E_r}$, que desarrolla $(WD_r)^2-(TD_0+KC_0)^2$ y $(WE_r)^2-(TD_0-KC_0)^2$.
+\item \emph{Propagación desde $D_0$.} Si $D_0-D_0'=Mu$, entonces
+\[
+W(D_r+E_r)-W(D_r'+E_r')=2TD_0-2TD_0'=2T(D_0-D_0')=M\,(2Tu).
+\]
+\item \emph{Propagación desde $C_0$.} Si $C_0-C_0'=Mv$, entonces
+\[
+W(D_r-E_r)-W(D_r'-E_r')=2KC_0-2KC_0'=2K(C_0-C_0')=M\,(2Kv). \qquad\square
+\]
+\end{enumerate}
+
+\noindent\textbf{Consecuencia.} En la rama simplemente central, las congruencias de $D_r$ y $E_r$ no son datos independientes de las de $C_0$ y $D_0$. Si $\gcd(M,2W)=1$ y $M\mid C_0-C_0'$, $M\mid D_0-D_0'$, entonces $D_r+E_r\equiv D_r'+E_r'$ y $D_r-E_r\equiv D_r'-E_r'\pmod M$, de donde $2D_r\equiv 2D_r'$ y $2E_r\equiv 2E_r'$, y al ser $M$ impar se recuperan $D_r\equiv D_r'$ y $E_r\equiv E_r'\pmod M$; es decir, bajo esa condición de coprimalidad las cuatro hipótesis del Teorema~\#772 se reducen a dos.
+
+\section{Paso 5: Motor 3, propagación multiplicativa}
+
+\noindent\textbf{Proposición.} Si $M\mid a-b$ y $M\mid c-d$, entonces $M\mid ac-bd$ y $M\mid a^2-b^2$.
+
+\noindent\textit{Demostración.} Con $a-b=Mu$ y $c-d=Mv$:
+\begin{align*}
+ac-bd&=a(c-d)+d(a-b)=M(av+du),\\
+a^2-b^2&=(a+b)(a-b)=M\big((a+b)u\big). \qquad\square
+\end{align*}
+\noindent Combinando con el Motor~2: si $M\mid C_0-C_0'$ y $M\mid D_0-D_0'$, entonces $M\mid 4TK(C_0D_0-C_0'D_0')$, es decir
+\[
+M\mid W^2(D_r^2-E_r^2)-W^2(D_r'^2-E_r'^2),
+\]
+que es la forma en que la obstrucción $M\nmid D_r^2-E_r^2$ de la Sección~8.38 se transporta entre configuraciones congruentes.
+
+\section{Paso 6: Motor 4, testigos y necesidad de las hipótesis}
+
+\noindent\textbf{Testigo con $M=17$.} Tomamos $(C_0,C_0')=(35,1)$, $(D_0,D_0')=(52,1)$, $(D_r,D_r')=(20,3)$ y $(E_r,E_r')=(40,6)$. Las cuatro diferencias valen $34=17\cdot 2$, $51=17\cdot 3$, $17=17\cdot 1$ y $34=17\cdot 2$, y las tres conclusiones dan $85=17\cdot 5$, $51=17\cdot 3$ y $136=17\cdot 8$.
+
+\begin{center}
+\small
+\begin{tabular}{|l|r|r|r|}
+\hline
+Cantidad & Valor original & Valor primado & Diferencia \\
+\hline
+$C_0+D_0$ & $87$ & $2$ & $85=17\cdot 5$ \\
+$D_r+E_r$ & $60$ & $9$ & $51=17\cdot 3$ \\
+Suma total & $147$ & $11$ & $136=17\cdot 8$ \\
+\hline
+\end{tabular}
+\tablacaption{Conclusiones del Teorema \#772 evaluadas en el testigo $M=17$.}
+\end{center}
+
+\noindent\textbf{Necesidad de las hipótesis.} Con $M=5$, $(C_0,C_0')=(1,0)$ y $D_0=D_0'=D_r=D_r'=E_r=E_r'=0$, se cumplen las tres últimas hipótesis pero no la primera ($5\nmid 1$), y la primera conclusión falla: $5\nmid (1+0)-(0+0)$. Por simetría ocurre lo mismo con cualquiera de las cuatro hipótesis.
+
+\noindent\textbf{Falsedad del recíproco.} Con $M=5$, $C_0-C_0'=1$ y $D_0-D_0'=4$ se tiene $5\mid (C_0+D_0)-(C_0'+D_0')=5$, pero $5\nmid 1$ y $5\nmid 4$. Saber que una suma es congruente no permite deducir la congruencia de los sumandos.
+
+\medskip
+\noindent\textbf{Control aritmético independiente en SymPy.}
+Además de las pruebas simbólicas sobre variables enteras libres, el guion \path{PRUEBAS/verificar_teorema_772_sympy.py} (SymPy~1.14.0) realizó una comprobación exhaustiva acotada sobre la rejilla $W\in\{1,3,5\}$, $T,K\in[-3,3]$ y $C_0,D_0\in[-4,4]$, seleccionando todas las tuplas en las que $W$ divide simultáneamente a $TD_0+KC_0$ y a $TD_0-KC_0$. Se obtuvieron exactamente $5\,715$ configuraciones enteras válidas de la rama simplemente central; en las $5\,715$ se verificaron sin excepciones las identidades $W(D_r+E_r)=2TD_0$, $W(D_r-E_r)=2KC_0$ y $W^2(D_r^2-E_r^2)=4TKC_0D_0$, así como la estabilidad de todas las congruencias bajo el transporte aditivo y multiplicativo del Teorema~\#772.
+
+\medskip
+\noindent\textbf{Lectura estructural en el anillo cociente $\mathbb{Z}/M\mathbb{Z}$.}
+Denotando por $\pi_M:\mathbb{Z}\to\mathbb{Z}/M\mathbb{Z}$ la proyección canónica, las cuatro hipótesis del Teorema~\#772 equivalen exactamente a la igualdad de tuplas
+\[
+\big(\pi_M(C_0),\,\pi_M(D_0),\,\pi_M(D_r),\,\pi_M(E_r)\big)
+=
+\big(\pi_M(C_0'),\,\pi_M(D_0'),\,\pi_M(D_r'),\,\pi_M(E_r')\big)
+\]
+en $(\mathbb{Z}/M\mathbb{Z})^4$. Como $\pi_M$ es un homomorfismo de anillos conmutativos, cualquier expresión polinómica $P(C_0,D_0,D_r,E_r)\in\mathbb{Z}[X_1,X_2,X_3,X_4]$ satisface
+\[
+\pi_M\big(P(C_0,D_0,D_r,E_r)\big)
+= P\big(\pi_M(C_0),\pi_M(D_0),\pi_M(D_r),\pi_M(E_r)\big)
+= \pi_M\big(P(C_0',D_0',D_r',E_r')\big),
+\]
+es decir, $M\mid P(C_0,D_0,D_r,E_r)-P(C_0',D_0',D_r',E_r')$. El Teorema~\#772 y los Motores~1--3 materializan esta propiedad de homomorfismo de forma explícita y constructiva, entregando en cada caso el cociente entero exacto sin recurrir a la maquinaria general de cocientes ni a elecciones no constructivas: para sumas $(u+v)$, para combinaciones lineales $(xu+yv)$, para productos $(av+du)$ y para las formas cuadráticas de la Sección~8.38 el testigo explícito acoplado con $(W,T,K)$.
+
+\section{Paso 7: Correspondencia formal en Lean 4.36.0 y alcance honesto}
+
+El paquete contiene dos módulos Lean~4.36.0 + Mathlib (\path{v4.36.0}):
+\begin{itemize}
+\item \path{Teorema772PropagacionSumaC1.lean}: extracto puro con \path{suma_diferencias_mod_M_8_42} y el Teorema~\#772 oficial \path{propagacion_suma_c1_8_42}.
+\item \path{Teorema772PropagacionSumaC1Verificado.lean}: importa el extracto y demuestra los Motores~1--4 y el Teorema Maestro \path{teorema_772_maestro}.
+\end{itemize}
+La compilación en serie (\path{LEAN_NUM_THREADS=1}, \path{-j 1}) terminó con \path{EXIT_CODE_1 = 0} y \path{EXIT_CODE_2 = 0}, sin errores, sin advertencias, sin \path{sorry}, sin \path{sorryAx} y sin \path{native_decide}. La Tabla~2 relaciona cada declaración con el paso correspondiente; los axiomas exactos de cada una figuran en \path{VERIFICACION_FINAL_LEAN.txt} y son únicamente axiomas estándar.
+
+\begin{center}
+\small
+\begin{tabular}{|p{6.2cm}|p{8.6cm}|}
+\hline
+Declaración Lean 4 & Papel en la demostración \\
+\hline
+\path{suma_diferencias_mod_M_8_42} & Lema base (Paso 1) \\
+\hline
+\path{propagacion_suma_c1_8_42} & Teorema \#772 oficial (Paso 2) \\
+\hline
+\path{combinacion_lineal_mod_M_772} & Motor 1: combinaciones lineales (Paso 3) \\
+\hline
+\path{acoplamiento_simplemente_central_772} & Motor 2: rama $c=1$ simplemente central (Paso 4) \\
+\hline
+\path{propagacion_multiplicativa_772} & Motor 3: productos y cuadrados (Paso 5) \\
+\hline
+\path{testigos_y_necesidad_772} & Motor 4: testigo y contraejemplos (Paso 6) \\
+\hline
+\path{teorema_772_maestro} & Síntesis del Teorema \#772 con los Motores 1--3 \\
+\hline
+\end{tabular}
+\tablacaption{Correspondencia entre declaraciones Lean y pasos de la demostración.}
+\end{center}
+
+\noindent\textbf{Cierre de alcance.} Queda certificada la propagación de congruencias módulo $M$ a sumas, combinaciones lineales, productos y a las cantidades $W(D_r\pm E_r)$ y $W^2(D_r^2-E_r^2)$ de la rama $c=1$ simplemente central. Siguen abiertas las configuraciones restantes de $c=1$, el cierre global de $N_3$ y el problema general $9/9$ con $\omega(E)\ge 4$.
+
+\end{document}

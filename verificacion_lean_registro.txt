@@ -1,0 +1,39 @@
+=== REGISTRO DE VERIFICACION FORMAL â€” TEOREMA #772 DE MILO ===
+FECHA_LOCAL_HONDA: 2026-12-21 21:45:31
+TOOLCHAIN: leanprover/lean4:v4.36.0 + Mathlib v4.36.0 (serie, LEAN_NUM_THREADS=1, -j 1)
+PAQUETE: Teorema772PropagacionSumaC1
+
+--- [1/2] Teorema772PropagacionSumaC1.lean ---
+'CuadradosMagicos3x3.Nivel3.Seccion8_42.Teorema772.suma_diferencias_mod_M_8_42' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'CuadradosMagicos3x3.Nivel3.Seccion8_42.Teorema772.propagacion_suma_c1_8_42' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+EXIT_CODE_1: 0
+
+--- [2/2] Teorema772PropagacionSumaC1Verificado.lean ---
+'CuadradosMagicos3x3.Nivel3.Seccion8_42.Teorema772.suma_diferencias_mod_M_8_42' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'CuadradosMagicos3x3.Nivel3.Seccion8_42.Teorema772.propagacion_suma_c1_8_42' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'CuadradosMagicos3x3.Nivel3.Seccion8_42.Teorema772.combinacion_lineal_mod_M_772' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'CuadradosMagicos3x3.Nivel3.Seccion8_42.Teorema772.acoplamiento_simplemente_central_772' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'CuadradosMagicos3x3.Nivel3.Seccion8_42.Teorema772.propagacion_multiplicativa_772' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'CuadradosMagicos3x3.Nivel3.Seccion8_42.Teorema772.testigos_y_necesidad_772' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+'CuadradosMagicos3x3.Nivel3.Seccion8_42.Teorema772.teorema_772_maestro' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+EXIT_CODE_2: 0
+
+LEAN_ACTIVOS: 0
